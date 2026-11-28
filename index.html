@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="brand">
+<html lang="ru" translate="no" data-theme="brand">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#14110E">
@@ -401,6 +402,8 @@
   .promo-card .body { flex: 1; display: flex; flex-direction: column; padding: 10px 12px 12px; }
   .promo-card .name { font-weight: 600; font-size: 14px; line-height: 1.25; }
   .promo-card .price { margin-top: auto; padding-top: 6px; font-weight: 600; font-size: 15px; }
+  .promo-label { color: var(--text-2); }
+  .promo-card .promo-label { margin-top: 2px; font-size: 13px; line-height: 1.3; }
 
   /* Подвал */
   .footer {
@@ -632,7 +635,7 @@ const priceData = {
     theme: "brand",
     siteUrl: "https://bndprog79-cloud.github.io/zhan-massage/",
     version: "1.0.0",
-    updatedAt: "2026-11-16",       // дата «Цены актуальны на»
+    updatedAt: "2026-11-30",      // дата «Цены актуальны на»
     defaultLang: "ru",            // ru | kk
     // Превью ссылки: готовая картинка assets/og-image.jpg (логотип целиком, settings.ogImage.file); тексты — здесь
     share: {
@@ -864,6 +867,32 @@ const priceData = {
           desc: {
             ru: "50–60 минут. Расслабляющий массаж лица — помогает снять напряжение и отдохнуть.",
             kk: "50–60 минут. Босаңсытатын бет массажы — шиеленісті басып, демалуға көмектеседі."
+          }
+        },
+        // Акция «Специальное предложение» с 30.11.2026 (владелица через Нуржана, 28.11; видео source/akciya-2026-11-30.mp4):
+        // по будням 12:00–17:00, срок не назван — promo без until. Обычная цена = сумма двух услуг.
+        {
+          id: "kompleks-litso",
+          illustration: "litso",
+          name: { ru: "Общий массаж + массаж лица", kk: "Жалпы массаж + бет массажы" },
+          price: { amount: 25000 },  // 15 000 + 10 000
+          promo: { amount: 15000, label: { ru: "Пн–Пт, 12:00–17:00", kk: "Дс–Жм, 12:00–17:00" } },
+          duration: 110,           // 60–70 + 50–60 мин
+          desc: {
+            ru: "Специальное предложение по будням, с 12:00 до 17:00. Общий массаж 60–70 мин + массаж лица 50–60 мин.",
+            kk: "Жұмыс күндері 12:00–17:00 арнайы ұсыныс. Жалпы массаж 60–70 мин + бет массажы 50–60 мин."
+          }
+        },
+        {
+          id: "kompleks-spina",
+          illustration: "massazh",
+          name: { ru: "Общий массаж + массаж спины", kk: "Жалпы массаж + арқа массажы" },
+          price: { amount: 22000 },  // 15 000 + 7 000
+          promo: { amount: 17000, label: { ru: "Пн–Пт, 12:00–17:00", kk: "Дс–Жм, 12:00–17:00" } },
+          duration: 90,            // 60–70 + 30–40 мин
+          desc: {
+            ru: "Специальное предложение по будням, с 12:00 до 17:00. Общий массаж 60–70 мин + массаж спины 30–40 мин.",
+            kk: "Жұмыс күндері 12:00–17:00 арнайы ұсыныс. Жалпы массаж 60–70 мин + арқа массажы 30–40 мин."
           }
         }
       ]
@@ -1349,6 +1378,7 @@ function activePromo(item) {
   if (itemVariants(item)) return null;
   const p = item.promo;
   if (!p || typeof p.amount !== 'number' || !(p.amount >= 0) || !(p.amount < item.price.amount)) return null;
+  if (p.until == null) return p; // акция без срока
   if (!ISO_DATE.test(String(p.until)) || promoDay > p.until) return null;
   return p;
 }
@@ -1565,6 +1595,10 @@ function bookLink(item, promo, variant) {
       price: variantPrice(item, variant)
     }));
   }
+  // Подпись акции (мастер) — после названия услуги: «Классика, Мастер …»
+  if (promo && promo.label) {
+    return waLink(fill(t('waTemplatePromo'), { name: loc(item.name) + ', ' + loc(promo.label), price: formatPrice(effectivePrice(item)) }));
+  }
   return waLink(fill(t(promo ? 'waTemplatePromo' : 'waTemplate'), {
     name: loc(item.name),
     price: formatPrice(effectivePrice(item))
@@ -1629,6 +1663,7 @@ function promoStrip() {
     card.appendChild(discountBadge(r.item, r.promo));
     const body = el('div', 'body');
     body.appendChild(el('div', 'name', loc(r.item.name)));
+    if (r.promo.label) body.appendChild(el('div', 'promo-label', loc(r.promo.label)));
     body.appendChild(promoPrice(r.item, 'price num'));
     card.appendChild(body);
     strip.appendChild(card);
@@ -1840,7 +1875,9 @@ function renderItem(screen, cat, item, app) {
     prices.appendChild(oldPrice(item));
     body.appendChild(prices);
     const info = el('p', 'promo-info');
+    if (promo.until == null) info.appendChild(el('span', 'promo-tag', t('promo'))); else
     info.appendChild(el('span', 'promo-tag num', t('promo') + ' ' + fill(t('promoUntil'), { date: formatDayMonth(promo.until) })));
+    if (promo.label) info.appendChild(el('span', 'promo-label', loc(promo.label)));
     info.appendChild(el('span', 'save num', fill(t('promoSave'), { sum: formatSaving(item, promo) })));
     body.appendChild(info);
   }
@@ -2233,6 +2270,29 @@ function init() {
     }
   });
 }
+
+// ─────────── Без автоперевода браузера (25.11.2026, задание 04 akyldy-balakai; у всех сайтов, место NO_TRANSLATE) ───────────
+// Chrome и Яндекс переводили название «Ақылды Балақай» → «Умный ребёнок». У сайта свой переключатель языка, перевод не нужен:
+// в шаблоне — <html translate="no"> и <meta name="google" content="notranslate">; здесь — ещё и на элементах с названием
+// (шапка, логотип, подвал, окно QR): class="notranslate" и translate="no" — для переводчиков, которые смотрят только на элемент.
+// Экраны перерисовываются — новые элементы помечаются при появлении (MutationObserver). Смена языка меняет только lang.
+(function () {
+  const NT_SEL = '.salon, .kname, .mono, .copy, .qr-name';
+  function ntMark(node) {
+    if (!node || node.nodeType !== 1) return;
+    const list = Array.prototype.slice.call(node.querySelectorAll(NT_SEL));
+    if (node.matches && node.matches(NT_SEL)) list.push(node);
+    list.forEach(function (n) {
+      n.classList.add('notranslate');
+      n.setAttribute('translate', 'no');
+    });
+  }
+  ntMark(document.body);
+  if (!window.MutationObserver) return;
+  new MutationObserver(function (records) {
+    records.forEach(function (r) { Array.prototype.forEach.call(r.addedNodes, ntMark); });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
 
 init();
 </script>
