@@ -11,7 +11,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'ce864539ee';
+const CACHE_VERSION = '5b227d3035';
 const CACHE_PREFIX = 'zhan-massage-';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const PAGE = './';
